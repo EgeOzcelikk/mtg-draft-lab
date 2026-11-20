@@ -34,8 +34,13 @@ pip install -r requirements.txt
 python -m src.load                       # builds data/processed/sos.duckdb (games, card_games)
 python -m src.winrates --min-games 500   # color pair and card win rates
 python -m src.skill --min-games 200      # win rates by skill tier, skill-adjusted card win rates
+python -m src.model                      # win prediction model and baselines (needs data/raw/cards.csv)
+python -m src.export                     # small summary CSVs for the dashboard (app/data/)
+streamlit run app/dashboard.py           # dashboard; reads only app/data/
 python -m pytest -q                      # tests on a small synthetic fixture
 ```
+
+The dashboard reads only the summary CSVs in `app/data/` (about 50 KB, committed), so it runs without the raw dump.
 
 ## Tech stack
 Python, DuckDB (SQL), pandas, scikit-learn, matplotlib, Streamlit, pytest.

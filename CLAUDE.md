@@ -18,3 +18,7 @@ This is project 1: you build, I make one small change per milestone.
 - Don't imply that 17Lands endorses the project.
 - Pick a set released at least ~3 weeks ago, because game data is published about 3 weeks into a set.
 - Raw dumps stay untouched in data/raw/ (git-ignored); everything derived is rebuilt by scripts.
+
+## Data used
+- Set: Secrets of Strixhaven (SOS), Premier Draft.
+- Files in data/raw/: game_data_public.SOS.PremierDraft.csv.gz and cards.csv, downloaded on 2026-11-20. All results in the README and app/data/ come from this version.

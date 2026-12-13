@@ -125,6 +125,24 @@ def fit_and_select(name: str, train: pd.DataFrame, val: pd.DataFrame) -> tuple[P
     return best[0], best[1]
 
 
+def score_on_test(train: pd.DataFrame, val: pd.DataFrame, test: pd.DataFrame):
+    """Fit all models, score them once on test.
+
+    Returns (metrics per model, bootstrap AUC table, fitted models).
+    """
+    rows, models = [], {}
+    for name in ["prior", "colors_only", "deck"]:
+        model, C = fit_and_select(name, train, val)
+        models[name] = model
+        rows.append({"model": name, "C": C, **evaluate(test["won"], model.predict_proba(test)[:, 1])})
+
+    boot = bootstrap_auc(
+        test["won"], models["deck"].predict_proba(test)[:, 1],
+        models["colors_only"].predict_proba(test)[:, 1], test["draft_id"],
+    ).rename(index={"auc_a": "deck", "auc_b": "colors_only", "diff": "deck - colors_only"})
+    return pd.DataFrame(rows), boot, models
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
@@ -140,18 +158,9 @@ def main() -> None:
         print(f"{label:5} {len(part):>7,} games  {part['draft_time'].min()} .. {part['draft_time'].max()}"
               f"  win rate {part['won'].mean():.3f}")
 
-    rows, models = [], {}
-    for name in ["prior", "colors_only", "deck"]:
-        model, C = fit_and_select(name, train, val)
-        models[name] = model
-        rows.append({"model": name, "C": C, **evaluate(test["won"], model.predict_proba(test)[:, 1])})
+    metrics, boot, models = score_on_test(train, val, test)
     print("\nTest set (threshold 0.5):")
-    print(pd.DataFrame(rows).round(4).to_string(index=False))
-
-    boot = bootstrap_auc(
-        test["won"], models["deck"].predict_proba(test)[:, 1],
-        models["colors_only"].predict_proba(test)[:, 1], test["draft_id"],
-    ).rename(index={"auc_a": "deck", "auc_b": "colors_only", "diff": "deck - colors_only"})
+    print(metrics.round(4).to_string(index=False))
     print("\nTest AUC, 95% cluster bootstrap over drafts (1000 resamples):")
     print(boot.round(4).to_string())
 
